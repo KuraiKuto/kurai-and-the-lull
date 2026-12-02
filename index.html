@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Kurai and the Lull</title>
+<meta name="description" content="A short horror game. A small fox, a dead bell foundry, a flashlight, and something that hunts by sound.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kurai and the Lull">
+<meta property="og:description" content="A short horror game. A small fox, a dead bell foundry, a flashlight, and something that hunts by sound.">
+<meta property="og:url" content="https://kuraikuto.github.io/kurai-and-the-lull/">
+<meta property="og:image" content="https://kuraikuto.github.io/kurai-and-the-lull/assets/ui/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/ui/icon-192.png">
+<link rel="apple-touch-icon" href="assets/ui/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Keep the painted teal markings visible when Kurai switches the lamp off. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="kurai-unlit" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="-.36 .36 0 0 0  -2 2 0 0 -.1  -1.8 1.8 0 0 -.08  0 0 0 1 0"/>
+  </filter>
+</svg>
+<canvas id="game" aria-label="Kurai and the Lull — game view"></canvas>
+
+<!-- Messages to the player during a run -->
+<div id="hint" role="status" aria-live="polite"></div>
+
+<!-- Pause and sound, always available -->
+<div id="topbar">
+  <button id="btnSound" class="chip" type="button" aria-label="Sound on or off">♪</button>
+  <button id="btnPause" class="chip" type="button" aria-label="Pause">II</button>
+</div>
+
+<!-- Touch controls: shown the first time the screen is touched -->
+<div id="touch" hidden>
+  <div id="stickZone"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="btnLight" class="pad" type="button" tabindex="-1" aria-label="Flashlight"><span>LIGHT</span></button>
+  <button id="btnAct" class="pad" type="button" tabindex="-1" aria-label="Hide"><span>HIDE</span></button>
+  <button id="btnRun" class="pad" type="button" tabindex="-1" aria-label="Run"><span>RUN</span><small>loud</small></button>
+</div>
+
+<!-- Title -->
+<section id="scrTitle" class="screen show">
+  <div class="panel">
+    <p class="place">Thrumwell Bell Foundry · after dark</p>
+    <h1><span class="k">Kurai</span> <span class="amp">and the</span> <span class="l">Lull</span></h1>
+    <p class="story">The valley's three bells are in there. So is the thing that took them.<br>It cannot see you. It can hear you.</p>
+    <ul class="rules">
+      <li><b class="r3">Run</b><i>loud</i></li>
+      <li><b class="r2">Walk</b><i>quieter</i></li>
+      <li><b class="r1">Hide</b><i>silent</i></li>
+    </ul>
+    <p class="goal">Find the three bells. Get back out through the yard gate.</p>
+    <p class="keys tc">Left thumb moves. Right thumb: RUN (hold), HIDE, LIGHT.</p>
+    <button id="btnStart" class="go" type="button">Go in</button>
+    <p class="keys kb">Move <kbd>Arrows</kbd> or <kbd>W A S D</kbd> / <kbd>Z Q S D</kbd> · Run: hold <kbd>Shift</kbd><br>Hide <kbd>E</kbd> or <kbd>Space</kbd> · Flashlight <kbd>F</kbd> · Pause <kbd>Esc</kbd> · Sound <kbd>M</kbd></p>
+    <p class="note">Best with sound on. No gore, no sudden screams.</p>
+  </div>
+</section>
+
+<!-- Pause -->
+<section id="scrPause" class="screen">
+  <div class="panel">
+    <h2>Paused</h2>
+    <p class="story">It is not moving either.</p>
+    <button id="btnResume" class="go" type="button">Carry on</button>
+    <button id="btnRestart" class="go ghost" type="button">Start over</button>
+    <p id="printPocket"><button id="btnPrint" type="button" hidden>Unfold the night shift’s print</button></p>
+    <p class="keys kb">Move <kbd>Arrows</kbd> or <kbd>W A S D</kbd> / <kbd>Z Q S D</kbd> · Run: hold <kbd>Shift</kbd><br>Hide <kbd>E</kbd> or <kbd>Space</kbd> · Flashlight <kbd>F</kbd> · Pause <kbd>Esc</kbd> · Sound <kbd>M</kbd></p>
+    <p class="keys tc">Left thumb moves. Right thumb: RUN (hold), HIDE, LIGHT.</p>
+  </div>
+</section>
+
+<section id="scrPrint" class="screen" aria-labelledby="printTitle">
+  <div class="panel">
+    <img id="nightPrint" width="1536" height="1024" alt="Four stars fall from a bronze bell over the sleeping valley. Kurai listens from the foundry sill.">
+    <h2 id="printTitle">The Fourth Note</h2>
+    <p class="story">“Three bells for the waking valley. One for those who keep the lamps lit.”<br><i>In pencil, on the back of the print</i></p>
+    <a id="savePrint" href="assets/ui/night-shift.jpg" download="Thrumwell — The Fourth Note.jpg">Keep the print</a>
+    <button id="btnFold" class="go ghost" type="button">Fold it away</button>
+  </div>
+</section>
+
+<!-- Caught -->
+<section id="scrCaught" class="screen">
+  <div class="panel">
+    <h2 class="quiet">Silence.</h2>
+    <p class="story" id="caughtLine">The Lull found you.</p>
+    <p class="tip" id="caughtTip"></p>
+    <button id="btnRetry" class="go" type="button">Try again</button>
+  </div>
+</section>
+
+<!-- Escaped: the time first, big enough to read in a screenshot -->
+<section id="scrWin" class="screen">
+  <div class="panel result">
+    <p class="escaped">Escaped in</p>
+    <p class="time" aria-live="polite"><span id="winTime">0:00</span><small id="winFrac">.00</small></p>
+    <p class="best" id="winBest"></p>
+    <h2 class="dawn">Three bells over the valley.</h2>
+    <p class="tip" id="winStats"></p>
+    <button id="btnAgain" class="go" type="button">Go in again</button>
+    <p class="brand">Kurai and the Lull</p>
+  </div>
+</section>
+
+<script src="js/config.js"></script>
+<script src="js/level.js"></script>
+<script src="js/lull.js"></script>
+<script src="js/game.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
